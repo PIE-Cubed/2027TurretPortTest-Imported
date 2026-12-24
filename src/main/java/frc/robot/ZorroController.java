@@ -1,5 +1,6 @@
 package frc.robot;
 
+import org.wpilib.driverstation.DriverStation;
 import org.wpilib.driverstation.GenericHID;
 //import org.wpilib.driverstation.Joystick;
 import org.wpilib.event.BooleanEvent;
@@ -18,7 +19,7 @@ public class ZorroController {
 
     public ZorroController(final int zorroPort) {
 
-        genericHID = new GenericHID();
+        genericHID = DriverStation.getGenericHID(zorroPort);
        // super(zorroPort);
         //HAL.report(tResourceType.kResourceType_XboxController, port + 1);
 
