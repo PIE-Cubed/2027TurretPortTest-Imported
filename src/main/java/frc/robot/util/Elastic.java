@@ -3,8 +3,7 @@
 // defined by the Elastic license:
 // https://github.com/Gold872/elastic_dashboard/blob/main/LICENSE
 
-//package first.robot.util;
-package frc.robot.util;
+package first.robot.util;
 
 import io.avaje.json.JsonException;
 import io.avaje.jsonb.Json;
