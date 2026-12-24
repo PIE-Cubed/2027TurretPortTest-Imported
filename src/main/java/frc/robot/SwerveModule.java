@@ -201,7 +201,7 @@ public class SwerveModule {
         );
     }
 
-    public SwerveModuleVelocity getModuleVelocity() {
+    public SwerveModuleVelocity getModuleState() {
         return new SwerveModuleVelocity(
             driveEncoder.getVelocity(),
             Rotation2d.fromDegrees(absoluteEncoder.getPosition())

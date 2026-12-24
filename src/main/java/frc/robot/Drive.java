@@ -610,7 +610,7 @@ public class Drive {
     }
 
     public void printSwerveState() {
-        publisher.set(new SwerveModuleVelocity[][] {
+        publisher.set(new SwerveModuleVelocity[] {
             frontLeft.getModuleState(), frontRight.getModuleState(), 
             backLeft.getModuleState(), backRight.getModuleState()
         });
