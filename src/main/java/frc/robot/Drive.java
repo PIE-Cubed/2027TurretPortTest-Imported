@@ -38,6 +38,9 @@ import frc.robot.util.AllianceUtil;
 import frc.robot.util.Logger;
 
 import com.studica.frc.Navx;
+import com.studica.frc.Navx.Acceleration3d;
+import com.studica.frc.Navx.AngularVelocity3d;
+
 import org.wpilib.hardware.bus.CANPort;
 
 import static org.wpilib.units.Units.Degrees;
@@ -48,6 +51,8 @@ import static org.wpilib.units.Units.RadiansPerSecond;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+
 import org.photonvision.EstimatedRobotPose;
 
 public class Drive {
@@ -709,7 +714,38 @@ public class Drive {
      */
     public double getYawRateDegrees() {
       //  return navx.getAngularVel()[2].in(DegreesPerSecond);
-        return navx.getAngularVelocity()[2].in(DegreesPerSecond);
+        Optional<AngularVelocity3d> angularVel;
+
+        angularVel = navx.getAngularVelocity();
+        if (angularVel.isPresent() == true)  {
+            return angularVel.get().z().in(DegreesPerSecond);
+        }
+        else  {
+            return 0.0;
+        }
+    }
+    
+    public double getLinearAccelXmpsps() {
+        Optional<Acceleration3d> linearAccel;
+
+        linearAccel = navx.getLinearAcceleration();
+        if (linearAccel.isPresent() == true)  {
+            return linearAccel.get().x().in(MetersPerSecondPerSecond);
+        }
+        else  {
+            return 0.0;
+        }
+    }    
+    public double getLinearAccelYmpsps() {
+        Optional<Acceleration3d> linearAccel;
+
+        linearAccel = navx.getLinearAcceleration();
+        if (linearAccel.isPresent() == true)  {
+            return linearAccel.get().y().in(MetersPerSecondPerSecond);
+        }
+        else  {
+            return 0.0;
+        }
     }
 
     /**
@@ -717,7 +753,15 @@ public class Drive {
      */
     public static double getYawRateRadians() {
      //   return navx.getAngularVel()[2].in(RadiansPerSecond);
-        return navx.getAngularVelocity()[2].in(RadiansPerSecond);
+        Optional<AngularVelocity3d> angularVel;
+
+        angularVel = navx.getAngularVelocity();
+        if (angularVel.isPresent() == true)  {
+            return angularVel.get().z().in(RadiansPerSecond);
+        }
+        else  {
+            return 0.0;
+        }
     }
 
     /**
@@ -915,7 +959,7 @@ public class Drive {
                 swerveChassisVelocities.vy
             ).rotateBy(getPose().getRotation()),
          //   Rotation2d.fromRadians(navx.getAngularVel()[2].in(RadiansPerSecond))
-            Rotation2d.fromRadians(navx.getAngularVelocity()[2].in(RadiansPerSecond))
+            Rotation2d.fromRadians(getYawRateRadians())
         );
 
         Logger.logStruct("currRobotSpeed", velocityMeters);
@@ -926,13 +970,16 @@ public class Drive {
     /**
      * Returns the current field-relative acceleration of the robot (meters/S^2, degrees/S^2) as a Transform2d.
      */
-    public static Translation2d getFieldAcceleration() {
-        Translation2d accelMPSPerSecond = new Translation2d(
+    public Translation2d getFieldAcceleration() {
+        double  x;
+        double  y;
+
+        x = getLinearAccelXmpsps();
+        y = getLinearAccelYmpsps();
+        Translation2d accelMPSPerSecond = new Translation2d(x,y)
            //     navx.getLinearAccel()[0].in(MetersPerSecondPerSecond), 
-                navx.getLinearAcceleration()[0].in(MetersPerSecondPerSecond), 
             //    navx.getLinearAccel()[1].in(MetersPerSecondPerSecond)
-                navx.getLinearAcceleration()[1].in(MetersPerSecondPerSecond)
-        ).rotateBy(getPose().getRotation());
+        .rotateBy(getPose().getRotation());
 
         Logger.logStruct("currRobotAccel", accelMPSPerSecond);
 
