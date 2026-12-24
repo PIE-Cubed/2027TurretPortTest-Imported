@@ -270,6 +270,7 @@ public class Drive {
         double rotatePowerCcwPos,
         boolean fieldDrive
     ) {
+        ChassisVelocities chassisVelocity;
         /*
          * FieldRelativeSpeeds:
          *  Positive for away from alliance wall
@@ -281,16 +282,11 @@ public class Drive {
          *  Positive for left (strafePower)
          *  Positive for counter clockwise (rotatePower)
          */
-        SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(
-            fieldDrive
-                ? ChassisVelocities.fromFieldRelativeSpeeds(
-                    forwardPowerFwdPos,
-                    strafePowerLeftPos,
-                    rotatePowerCcwPos,
-                    new Rotation2d(getGyroYawRadians())
-                )
-                : new ChassisVelocities(forwardPowerFwdPos, strafePowerLeftPos, rotatePowerCcwPos)
-        );
+        chassisVelocity = new ChassisVelocities(forwardPowerFwdPos, strafePowerLeftPos, rotatePowerCcwPos);
+        if (fieldDrive == true)  {
+            chassisVelocity = chassisVelocity.toFieldRelative(new Rotation2d(getGyroYawRadians()));
+        }
+        SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(chassisVelocity);
 
         SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
 
@@ -307,12 +303,13 @@ public class Drive {
      * @param centerOfRotation The offset for the center of rotation (in meters)
      */
     public void teleopDrive(
-        double forwardPower,
-        double strafePower,
-        double rotatePower,
+        double forwardPowerFwdPos,
+        double strafePowerLeftPos,
+        double rotatePowerCcwPos,
         boolean fieldDrive,
         Translation2d centerOfRotation
     ) {
+        ChassisVelocities chassisVelocity;
         /*
          * FieldRelativeSpeeds:
          *  Positive for away from alliance wall
@@ -327,17 +324,11 @@ public class Drive {
 
         // System.out.println("fwd" + forwardPower + " ---- strf" + strafePower*-1 + " ---- rot:" + rotatePower);
 
-        SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(
-            fieldDrive
-                ? ChassisVelocities.fromFieldRelativeSpeeds(
-                    forwardPower,
-                    strafePower,
-                    rotatePower,
-                    new Rotation2d(getFieldRotationRadians())
-                )
-                : new ChassisVelocities(forwardPower, strafePower, rotatePower),
-            centerOfRotation
-        );
+        chassisVelocity = new ChassisVelocities(forwardPowerFwdPos, strafePowerLeftPos, rotatePowerCcwPos);
+        if (fieldDrive == true)  {
+            chassisVelocity = chassisVelocity.toFieldRelative(new Rotation2d(getGyroYawRadians()));
+        }
+        SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(chassisVelocity, centerOfRotation);
 
         SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
 
@@ -372,11 +363,7 @@ public class Drive {
          *  Positive for left, in meters per second (strafeMPS)
          *  Positive for counter clockwise rotation in degrees per second (rotateDPS)
          */
-        ChassisVelocities robotSpeeds = new ChassisVelocities(
-            forwardMPS / SwerveModule.MAX_DRIVE_VEL_MPS,
-            strafeMPS / SwerveModule.MAX_DRIVE_VEL_MPS,
-            rotateDPS / SwerveModule.MAX_ROTATE_VEL_DPS // TODO retune auton PIDs
-        );
+
 
         Rotation2d fieldRotation;
 
@@ -386,9 +373,15 @@ public class Drive {
             fieldRotation = getPose().getRotation();
         }
 
-        SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(
-            fieldDrive ? ChassisVelocities.fromFieldRelativeSpeeds(robotSpeeds, fieldRotation) : robotSpeeds
-        );
+        ChassisVelocities robotSpeeds = new ChassisVelocities(forwardMPS / SwerveModule.MAX_DRIVE_VEL_MPS,
+                                                              strafeMPS / SwerveModule.MAX_DRIVE_VEL_MPS,
+                                                              rotateDPS / SwerveModule.MAX_ROTATE_VEL_DPS); // TODO retune auton PIDs
+
+        if (fieldDrive == true)  {
+            robotSpeeds = robotSpeeds.toFieldRelative(fieldRotation);
+        }
+
+        SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(robotSpeeds);
 
         SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
 
