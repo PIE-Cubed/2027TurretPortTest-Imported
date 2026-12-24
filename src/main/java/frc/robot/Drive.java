@@ -288,7 +288,7 @@ public class Drive {
         }
         SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(chassisVelocity);
 
-        SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
+        swerveModuleVelocities = SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
 
         setModuleStates(swerveModuleVelocities, true);
     }
@@ -330,7 +330,7 @@ public class Drive {
         }
         SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(chassisVelocity, centerOfRotation);
 
-        SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
+        swerveModuleVelocities = SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
 
         // The SwerveModuleVelocities array index used must match the order from the SwerveDriveKinematics instantiation
         setModuleStates(swerveModuleVelocities, true);
@@ -383,7 +383,7 @@ public class Drive {
 
         SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(robotSpeeds);
 
-        SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
+        swerveModuleVelocities = SwerveDriveKinematics.desaturateWheelVelocities(swerveModuleVelocities, MAX_WHEEL_POWER);
 
         setModuleStates(swerveModuleVelocities, true);
     }
