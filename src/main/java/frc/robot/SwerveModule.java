@@ -155,21 +155,26 @@ public class SwerveModule {
         );
     }
 
-    public void setDesiredState(SwerveModuleVelocity swerveModuleVelocity, boolean optimize) {
+    public void setDesiredState(SwerveModuleVelocity swerveModuleVelocityIn, boolean optimize) {
         // Optimizes the wheel movements
         /* When you optimize the swerve module state you minimize the wheel rotation.
          * For instance instead of rotating 180 degrees and driving forward you can
          * just drive in reverse and not rotate.  The optimized state will figure this
          * out for you.
          */
+        SwerveModuleVelocity  swerveModuleVelocity;
+
         if (optimize) {
-            swerveModuleVelocity.optimize(
+            swerveModuleVelocity = swerveModuleVelocityIn.optimize(
                 new Rotation2d(
                     MathUtil.angleModulus(
                         UnitConversions.degreesToRadians(absoluteEncoder.getPosition())
                     )
                 )
             );
+        }
+        else  {
+            swerveModuleVelocity = swerveModuleVelocityIn;
         }
 
         double currentAngleDegrees = absoluteEncoder.getPosition();
