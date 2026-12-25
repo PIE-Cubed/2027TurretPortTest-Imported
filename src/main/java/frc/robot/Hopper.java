@@ -9,11 +9,13 @@ import com.revrobotics.spark.config.SparkBaseConfig;
 import com.revrobotics.spark.config.SparkFlexConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.tunable.Tunable;
 import org.wpilib.tunable.Selectable;
 import frc.robot.Shooter.TurretStatus;
+
 
 /** a */
 public class Hopper {
@@ -25,70 +27,35 @@ public class Hopper {
     private final int LEFT_SPINDEXER_ID = 20;
     private final int RIGHT_SPINDEXER_ID = 21;
 
-    private SparkBase rightSpindexerMotor = new SparkFlex(RIGHT_SPINDEXER_ID, MotorType.kBrushless);
-    private SparkBaseConfig rightSpindexerMotorConfig = new SparkFlexConfig();
+    private SparkFlex rightSpindexerMotor = new SparkFlex(CANPort.CAN_S0, RIGHT_SPINDEXER_ID, MotorType.kBrushless);
+    private SparkFlexConfig rightSpindexerMotorConfig = new SparkFlexConfig();
 
-    private SparkBase leftSpindexerMotor = new SparkFlex(LEFT_SPINDEXER_ID, MotorType.kBrushless);
-    private SparkBaseConfig leftSpindexerMotorConfig = new SparkFlexConfig();
+    private SparkFlex leftSpindexerMotor = new SparkFlex(CANPort.CAN_S0, LEFT_SPINDEXER_ID, MotorType.kBrushless);
+    private SparkFlexConfig leftSpindexerMotorConfig = new SparkFlexConfig();
 
-    private SparkBase rightKickerMotor = new SparkFlex(RIGHT_KICKER_ID, MotorType.kBrushless);
-    private SparkBaseConfig rightKickerMotorConfig = new SparkFlexConfig();
+    private SparkFlex rightKickerMotor = new SparkFlex(CANPort.CAN_S0, RIGHT_KICKER_ID, MotorType.kBrushless);
+    private SparkFlexConfig rightKickerMotorConfig = new SparkFlexConfig();
 
-    private SparkBase leftKickerMotor = new SparkFlex(LEFT_KICKER_ID, MotorType.kBrushless);
-    private SparkBaseConfig leftKickerMotorConfig = new SparkFlexConfig();
+    private SparkFlex leftKickerMotor = new SparkFlex(CANPort.CAN_S0, LEFT_KICKER_ID, MotorType.kBrushless);
+    private SparkFlexConfig leftKickerMotorConfig = new SparkFlexConfig();
 
     public Hopper() {
-        rightSpindexerMotorConfig
-            .inverted(false)
-            .smartCurrentLimit(60)
-            .disableFollowerMode()
-            .idleMode(IdleMode.kCoast)
-            .secondaryCurrentLimit(90);
+        rightSpindexerMotorConfig.inverted(false);
+        rightSpindexerMotorConfig.smartCurrentLimit(Robot.VORTEX_CURRENT_LIMIT);
+        rightSpindexerMotorConfig.disableFollowerMode();
+        rightSpindexerMotorConfig.idleMode(IdleMode.kCoast);
+        rightSpindexerMotor.configure(rightSpindexerMotorConfig, ResetMode.kNoResetSafeParameters,PersistMode.kPersistParameters);
 
-        rightSpindexerMotor.configure(
-            rightSpindexerMotorConfig,
-            ResetMode.kNoResetSafeParameters,
-            PersistMode.kPersistParameters
-        );
+        leftSpindexerMotorConfig.apply(rightSpindexerMotorConfig);
+        leftSpindexerMotorConfig.inverted(true);
+        leftSpindexerMotor.configure(leftSpindexerMotorConfig, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
 
-        leftSpindexerMotorConfig
-            .inverted(true)
-            .smartCurrentLimit(60)
-            .disableFollowerMode()
-            .idleMode(IdleMode.kCoast)
-            .secondaryCurrentLimit(90);
+        rightKickerMotorConfig.apply(rightSpindexerMotorConfig);
+        rightKickerMotorConfig.inverted(true);
+        rightKickerMotor.configure(rightKickerMotorConfig, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
 
-        leftSpindexerMotor.configure(
-            leftSpindexerMotorConfig,
-            ResetMode.kNoResetSafeParameters,
-            PersistMode.kPersistParameters
-        );
-
-        rightKickerMotorConfig
-            .inverted(true)
-            .smartCurrentLimit(80)
-            .disableFollowerMode()
-            .idleMode(IdleMode.kCoast)
-            .secondaryCurrentLimit(110);
-
-        rightKickerMotor.configure(
-            rightKickerMotorConfig,
-            ResetMode.kNoResetSafeParameters,
-            PersistMode.kPersistParameters
-        );
-
-        leftKickerMotorConfig
-            .inverted(false)
-            .smartCurrentLimit(80)
-            .disableFollowerMode()
-            .idleMode(IdleMode.kCoast)
-            .secondaryCurrentLimit(110);
-
-        leftKickerMotor.configure(
-            leftKickerMotorConfig,
-            ResetMode.kNoResetSafeParameters,
-            PersistMode.kPersistParameters
-        );
+        leftKickerMotorConfig.apply(rightSpindexerMotorConfig);
+        leftKickerMotor.configure(leftKickerMotorConfig, ResetMode.kNoResetSafeParameters,PersistMode.kPersistParameters);
 
         // Telemetry.log("testing/spindexerVoltage", INDEX_POWER_VOLTS);
         // Telemetry.log("testing/kickerVoltage", KICKER_POWER_VOLTS);
@@ -114,14 +81,14 @@ public class Hopper {
     }
 
     private double getInputCurrent(SparkBase motor) {
-        return motor.getOutputCurrent() * Math.abs(motor.getAppliedOutput());
+        return motor.getOutputCurrent().get() * Math.abs(motor.getAppliedOutput().get());
     }
 
     public void reverse() {
-        rightSpindexerMotor.setVoltage(-INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightSpindexerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        leftSpindexerMotor.setVoltage(-INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftSpindexerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        rightKickerMotor.setVoltage(-KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightKickerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        leftKickerMotor.setVoltage(-KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftKickerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
+        rightSpindexerMotor.setVoltage(-INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightSpindexerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        leftSpindexerMotor.setVoltage(-INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftSpindexerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        rightKickerMotor.setVoltage(-KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightKickerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        leftKickerMotor.setVoltage(-KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftKickerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
     }
 
     public void indexFuelConsiderTurrets(TurretStatus turretStatus) {
@@ -140,24 +107,24 @@ public class Hopper {
     }
 
     public void indexFuel() {
-        rightSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightSpindexerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        leftSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftSpindexerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        rightKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightKickerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        leftKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftKickerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
+        rightSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightSpindexerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        leftSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftSpindexerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        rightKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightKickerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        leftKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftKickerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
     }
 
     public void indexRight() {
         // leftSpindexerMotor.setVoltage(-INDEX_POWER_VOLTS);
-        rightSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightSpindexerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        rightKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightKickerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
+        rightSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightSpindexerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        rightKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((rightKickerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
         leftSpindexerMotor.stopMotor();
         leftKickerMotor.stopMotor();
     }
 
     public void indexLeft() {
         // rightSpindexerMotor.setVoltage(-INDEX_POWER_VOLTS);
-        leftSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftSpindexerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
-        leftKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftKickerMotor.getMotorTemperature() - 45.0) / 45.0, 3), 0, 1));
+        leftSpindexerMotor.setVoltage(INDEX_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftSpindexerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
+        leftKickerMotor.setVoltage(KICKER_POWER_VOLTS * Math.clamp(1.0 - Math.pow((leftKickerMotor.getMotorTemperature().get() - 45.0) / 45.0, 3), 0, 1));
         rightSpindexerMotor.stopMotor();
         rightKickerMotor.stopMotor();
     }
