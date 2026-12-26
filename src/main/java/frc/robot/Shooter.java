@@ -409,8 +409,8 @@ public class Shooter {
     /**
      * Auto adjust but meant for auto in use cases where SOTM is not necessary.
      */
-    public void autoAdjust(boolean hoodUp) {
-        autoAdjust(hoodUp, true, Transform2d.ZERO, Translation2d.ZERO, true, false);
+    public void autoAdjust(boolean hoodUp, Pose2d pose, PositionState positionState) {
+        autoAdjust(hoodUp, true, Transform2d.ZERO, Translation2d.ZERO, true, false, pose, positionState);
     }
 
     /**
@@ -423,21 +423,23 @@ public class Shooter {
      * All logic for whether to pass or not is handled within this function,
      * the parameter only tells the robot if it is allowed to pass or not.
      */
-    public void autoAdjust(boolean hoodSafe, boolean revUp, Transform2d currentFieldVelocityMPS, Translation2d currentFieldAccelMeters, boolean fieldDrive, boolean allowPass) {
+    public void autoAdjust(boolean hoodSafe, boolean revUp, Transform2d currentFieldVelocityMPS, 
+                           Translation2d currentFieldAccelMeters, boolean fieldDrive, boolean allowPass, Pose2d pose, PositionState positionState) {
         // initialize targetPose, set value later
         Pose2d targetPose = null;
         // get which side of the field you are on for passing
-        double y = Drive.getPose().getY();
+       // double y = Drive.getPose().getY();
+        double y = pose.getY();
         // get which part of the field you're on
-        PositionState currPositionState = Drive.getPositionState();
+        PositionState currPositionState = positionState;
 
         Transform2d acceleratedFieldVelocity = currentFieldVelocityMPS;// .plus(
         //     new Transform2d(currentFieldAccelMeters, Rotation2d.ZERO)
         // );
 
         // TODO figure out how to get the adjusted hub distance better
-        double leftDist = leftTurret.getAdjustedHubDistanceMeters(acceleratedFieldVelocity, 1);
-        double rightDist = rightTurret.getAdjustedHubDistanceMeters(acceleratedFieldVelocity, 1);
+        double leftDist = leftTurret.getAdjustedHubDistanceMeters(acceleratedFieldVelocity, 1, pose);
+        double rightDist = rightTurret.getAdjustedHubDistanceMeters(acceleratedFieldVelocity, 1, pose);
 
         // if passing is enabled, do passing logic
         if (allowPass) {
@@ -509,8 +511,8 @@ public class Shooter {
         double ballAirTimeRight = getFlightTime(rightDist);
 
         // move turrets
-        leftTurret.pointAtWithVelocity(targetPose, ballAirTimeLeft, acceleratedFieldVelocity);
-        rightTurret.pointAtWithVelocity(targetPose, ballAirTimeRight, acceleratedFieldVelocity);
+        leftTurret.pointAtWithVelocity(targetPose, ballAirTimeLeft, acceleratedFieldVelocity, pose);
+        rightTurret.pointAtWithVelocity(targetPose, ballAirTimeRight, acceleratedFieldVelocity, pose);
 
         // set RPM
         if (revUp) {

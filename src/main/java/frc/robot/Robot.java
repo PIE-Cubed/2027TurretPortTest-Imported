@@ -21,6 +21,7 @@ import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.DriverStation;
 import org.wpilib.framework.TimedRobot;
 import org.wpilib.system.Timer;
+import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
@@ -111,6 +112,12 @@ public class Robot extends TimedRobot {
 
     private Optional<Trajectory<SwerveSample>> testAuto;
 
+    /* elastic shooter test */
+    private TunableDouble targetRightWheelRPM;
+    private TunableDouble targetLeftWheelRPM;
+
+    private TunableDouble targetRightHoodAngleDegrees;
+    private TunableDouble targetLeftHoodAngleDegrees;
     /**
      * This function is run when the robot is first started up and should be used for any
      * initialization code.
@@ -166,6 +173,11 @@ public class Robot extends TimedRobot {
         nD                 = Tunables.addDouble("nD", 0.0);
      
 
+        /* Add shooter testing to networkTables/elastic */
+        targetRightWheelRPM = Tunables.addDouble("TestShooter/targetRightWheelRPM",        0.0);
+        targetLeftWheelRPM  = Tunables.addDouble("TestShooter/targetLeftWheelRPM",        0.0);
+        targetRightHoodAngleDegrees = Tunables.addDouble("TestShooter/targetRightHoodAngleDegrees", 0.0);
+        targetLeftHoodAngleDegrees  = Tunables.addDouble("TestShooter/targetLeftHoodAngleDegrees", 0.0);
 
         // Telemetry.log("TargetLeftHoodAngleDegrees", 0);
         // Telemetry.log("TargetLeftWheelRPM", 0);
@@ -179,6 +191,7 @@ public class Robot extends TimedRobot {
         grabber = new Grabber();
         odometry = new Odometry(drive);
         auto = new Auto(drive, shooter, hopper, grabber);
+        /*
         driveAssist = new DriveAssist(
             new RobotOutline(
                 new Translation2d[] {
@@ -191,13 +204,14 @@ public class Robot extends TimedRobot {
             new FieldBounds("rebuilt_2026_FieldBounds.json"), 
             Drive::getPose, 
             new double[] {SwerveModule.MAX_DRIVE_VEL_MPS, Math.toRadians(SwerveModule.MAX_ROTATE_VEL_DPS)});
+    */
         led = new LED();
 
         shooter.initLeftHood();
         shooter.initRightHood();
 
         dsConnectTimer.restart();
-        DriverStation.waitForDsConnection(0);
+    //    DriverStation.waitForDsConnection(0);
         dsConnectTimer.stop();
 
         // Elastic.selectTab("Setup");
@@ -272,9 +286,9 @@ public class Robot extends TimedRobot {
             Logger.logStruct("FLBarCameraPose", odometry.getCamera4Pose().estimatedPose);
         }
 
-        Logger.logStruct("currentPose2d", Drive.getPose());
+        Logger.logStruct("currentPose2d", drive.getPose());
 
-        field2d.setRobotPose(Drive.getPose());
+        field2d.setRobotPose(drive.getPose());
       //  SmartDashboard.putData("Field", field2d);
         Tunables.publish("Field", field2d);
 
@@ -334,24 +348,27 @@ public class Robot extends TimedRobot {
     @Override
     public void autonomousPeriodic() {
         boolean modifier = m_modSelected == kMod2;
+        Pose2d pose = drive.getPose();
+        PositionState positionState = drive.getPositionState();
+
 
         switch (m_sideSelected) {
             case kCenterDepAuto:
-                auto.centerDepAuto();
+                auto.centerDepAuto(pose, positionState);
                 break;
             case kCenterOutAuto:
-                auto.centerOutAuto();
+                auto.centerOutAuto(pose, positionState);
                 break;
             case kOutpostAuto:
-                auto.outpostAuto(modifier);
+                auto.outpostAuto(modifier, pose, positionState);
                 break;
             case kDepotAuto:
-                auto.depotAuto(modifier);
+                auto.depotAuto(modifier, pose, positionState);
                 break;
             case kNoAuto:
                 break;
             case "Magic 8 Ball":
-                auto.eightBallAuto();
+                auto.eightBallAuto(pose, positionState);
             default:
                 // Put default auto code here
                 break;
@@ -525,7 +542,7 @@ public class Robot extends TimedRobot {
         boolean reverseIndexer = controls.getReverseIndexer();
         
         boolean shootReady = true;
-        PositionState currentPositionState = Drive.getPositionState();
+        PositionState currentPositionState = drive.getPositionState();
 
         if (currentPositionState == PositionState.TRENCH) {
             shootReady = false;
@@ -546,10 +563,12 @@ public class Robot extends TimedRobot {
         shooter.autoAdjust(
             shootReady, 
             revWheels, 
-            Drive.getFieldVelocity(), 
-            Drive.getFieldAcceleration(), 
+            drive.getFieldVelocity(), 
+            drive.getFieldAcceleration(), 
             controls.getFieldDrive(), 
-            true
+            true,
+            drive.getPose(),
+            drive.getPositionState()
         );
 
         // running this here on its own because it puts its value on smartDashboard for the manipulator to see
@@ -594,7 +613,7 @@ public class Robot extends TimedRobot {
     }
 
     public void elasticControl() {
-        PositionState currentPositionState = Drive.getPositionState();
+        PositionState currentPositionState = drive.getPositionState();
 
         if (currentPositionState == Drive.PositionState.AWAY) {
             Elastic.selectTab("Defense");
@@ -624,8 +643,8 @@ public class Robot extends TimedRobot {
 
         // we always run the flywheel but the hood should be down if we aren't ready
         if (shootReady) {
-            shooter.setTargetRPMs(SmartDashboard.getNumber("TargetRightWheelRPM", 0), SmartDashboard.getNumber("TargetLeftWheelRPM", 0));
-            shooter.setHoodAngle(SmartDashboard.getNumber("TargetLeftHoodAngleDegrees", 0), SmartDashboard.getNumber("TargetRightHoodAngleDegrees", 0));
+            shooter.setTargetRPMs(targetRightWheelRPM.get(), targetLeftWheelRPM.get());
+            shooter.setHoodAngle(targetLeftHoodAngleDegrees.get(), targetRightHoodAngleDegrees.get());
         } else {
             shooter.stopWheels();
             hopper.stopMotors();

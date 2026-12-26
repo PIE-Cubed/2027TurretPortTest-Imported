@@ -43,11 +43,7 @@ import com.studica.frc.Navx.AngularVelocity3d;
 
 import org.wpilib.hardware.bus.CANPort;
 
-import static org.wpilib.units.Units.Degrees;
-import static org.wpilib.units.Units.DegreesPerSecond;
-import static org.wpilib.units.Units.MetersPerSecondPerSecond;
-import static org.wpilib.units.Units.Radians;
-import static org.wpilib.units.Units.RadiansPerSecond;
+import  org.wpilib.units.Units;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,31 +57,31 @@ public class Drive {
     private final StructArrayPublisher<SwerveModuleVelocity> publisher = NetworkTableInstance.getDefault().getTable("logs")
     .getStructArrayTopic("Drive/CurrentSwerveModuleStates", SwerveModuleVelocity.struct).publish();
 
-    public static final double SWERVE_DIST_FROM_CENTER = UnitConversions.feetToMeters(27.0 / 24.0);
-    public static final Translation2d centerLocation = new Translation2d(0, 0);
-    public static final Translation2d frontLeftLocation = new Translation2d(
+    private final double SWERVE_DIST_FROM_CENTER = UnitConversions.feetToMeters(27.0 / 24.0);
+    private final Translation2d centerLocation = new Translation2d(0, 0);
+    private final Translation2d frontLeftLocation = new Translation2d(
         SWERVE_DIST_FROM_CENTER,
         SWERVE_DIST_FROM_CENTER
     );
-    public static final Translation2d frontRightLocation = new Translation2d(
+    private final Translation2d frontRightLocation = new Translation2d(
         SWERVE_DIST_FROM_CENTER,
         -SWERVE_DIST_FROM_CENTER
     );
-    public static final Translation2d backLeftLocation = new Translation2d(
+    private final Translation2d backLeftLocation = new Translation2d(
         -SWERVE_DIST_FROM_CENTER,
         SWERVE_DIST_FROM_CENTER
     );
-    public static final Translation2d backRightLocation = new Translation2d(
+    private final Translation2d backRightLocation = new Translation2d(
         -SWERVE_DIST_FROM_CENTER,
         -SWERVE_DIST_FROM_CENTER
     );
 
-    public static SwerveDriveKinematics swerveDriveKinematics;
+    public  SwerveDriveKinematics swerveDriveKinematics;
 
-    private static SwerveModule frontLeft;
-    private static SwerveModule frontRight;
-    private static SwerveModule backLeft;
-    private static SwerveModule backRight;
+    private  SwerveModule frontLeft;
+    private  SwerveModule frontRight;
+    private  SwerveModule backLeft;
+    private  SwerveModule backRight;
 
     // on-the-fly drive variables
     private final double ROBOT_MASS_KG = 37; // robot mass in kilograms (for pathPlanner)
@@ -143,12 +139,12 @@ public class Drive {
     private final Vector<N3> ENCODER_STD_DEV = VecBuilder.fill(0.03, 0.03, 0.025);
     private final Vector<N3> BUMP_STD_DEV = VecBuilder.fill(0.05, 0.05, 0.045);
 
-    private static SwerveDrivePoseEstimator aprilTagsEstimator;
+    private SwerveDrivePoseEstimator aprilTagsEstimator;
 
-    private static Pose2d currPose = new Pose2d();
+    private Pose2d currPose = new Pose2d();
 
     // private AHRS ahrs;
-    private static Navx navx;
+    private Navx navx;
     private final int NAVX_CAN_ID = 3;
 
     public static enum PositionState {
@@ -626,14 +622,14 @@ public class Drive {
         // );
     }
 
-    public static double getGyroYawRadians() {
+    public double getGyroYawRadians() {
       //  return navx.getYaw().in(Radians);
-        return navx.getYaw().get().in(Radians);
+        return navx.getYaw().get().in(Units.Radians);
     }
 
-    public static double getGyroYawDegrees() {
+    public double getGyroYawDegrees() {
       //  return navx.getYaw().in(Degrees);
-        return navx.getYaw().get().in(Degrees);
+        return navx.getYaw().get().in(Units.Degrees);
     }
 
     /**
@@ -718,7 +714,7 @@ public class Drive {
 
         angularVel = navx.getAngularVelocity();
         if (angularVel.isPresent() == true)  {
-            return angularVel.get().z().in(DegreesPerSecond);
+            return angularVel.get().z().in(Units.DegreesPerSecond);
         }
         else  {
             return 0.0;
@@ -730,7 +726,7 @@ public class Drive {
 
         linearAccel = navx.getLinearAcceleration();
         if (linearAccel.isPresent() == true)  {
-            return linearAccel.get().x().in(MetersPerSecondPerSecond);
+            return linearAccel.get().x().in(Units.MetersPerSecondPerSecond);
         }
         else  {
             return 0.0;
@@ -741,7 +737,7 @@ public class Drive {
 
         linearAccel = navx.getLinearAcceleration();
         if (linearAccel.isPresent() == true)  {
-            return linearAccel.get().y().in(MetersPerSecondPerSecond);
+            return linearAccel.get().y().in(Units.MetersPerSecondPerSecond);
         }
         else  {
             return 0.0;
@@ -751,13 +747,13 @@ public class Drive {
     /**
      * @return The robot yaw rate, measured in radians per second.
      */
-    public static double getYawRateRadians() {
+    public double getYawRateRadians() {
      //   return navx.getAngularVel()[2].in(RadiansPerSecond);
         Optional<AngularVelocity3d> angularVel;
 
         angularVel = navx.getAngularVelocity();
         if (angularVel.isPresent() == true)  {
-            return angularVel.get().z().in(RadiansPerSecond);
+            return angularVel.get().z().in(Units.RadiansPerSecond);
         }
         else  {
             return 0.0;
@@ -783,20 +779,20 @@ public class Drive {
             if (rotatePowerCcwPos < 0) {
                 centerOfRotation = frontRightLocation;
             } else if (rotatePowerCcwPos > 0) {
-                centerOfRotation = Drive.frontLeftLocation;
+                centerOfRotation = frontLeftLocation;
             } else {
-                centerOfRotation = Drive.centerLocation;
+                centerOfRotation = centerLocation;
             }
         } else if (rightStickY <= -0.9) {
             if (rotatePowerCcwPos < 0) {
-                centerOfRotation = Drive.backRightLocation;
+                centerOfRotation = backRightLocation;
             } else if (rotatePowerCcwPos > 0) {
-                centerOfRotation = Drive.backLeftLocation;
+                centerOfRotation = backLeftLocation;
             } else {
-                centerOfRotation = Drive.centerLocation;
+                centerOfRotation = centerLocation;
             }
         } else {
-            centerOfRotation = Drive.centerLocation;
+            centerOfRotation = centerLocation;
         }
 
         return centerOfRotation;
@@ -848,7 +844,7 @@ public class Drive {
      *
      * @return The estimated Pose. (in meters)
      */
-    public static Pose2d getPose() {
+    public Pose2d getPose() {
         return aprilTagsEstimator.getEstimatedPosition();
     }
 
@@ -862,7 +858,7 @@ public class Drive {
             (y > 1.9345558881759644 && y < 6.120029926300049);
     }
 
-    public static PositionState getPositionState() {
+    public PositionState getPositionState() {
         Translation2d currentPosition = getPose().getTranslation();
         double currentXMeters = currentPosition.getX(); 
         double currentYMeters = currentPosition.getY();
@@ -945,7 +941,7 @@ public class Drive {
     /**
      * Returns the current field-relative velocity of the robot (meters/S, degrees/S) as a Transform2d.
      */
-    public static Transform2d getFieldVelocity() {
+    public Transform2d getFieldVelocity() {
         ChassisVelocities swerveChassisVelocities = swerveDriveKinematics.toChassisVelocities(
             frontLeft.getModuleState(),
             frontRight.getModuleState(),

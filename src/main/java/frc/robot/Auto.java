@@ -8,6 +8,7 @@ import choreo.Choreo;
 import choreo.trajectory.EventMarker;
 import choreo.trajectory.SwerveSample;
 import choreo.trajectory.Trajectory;
+import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
@@ -19,6 +20,8 @@ import org.wpilib.system.Timer;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.tunable.Tunable;
 import org.wpilib.tunable.Selectable;
+
+import frc.robot.Drive.PositionState;
 import frc.robot.util.AllianceUtil;
 import frc.robot.util.Logger;
 
@@ -179,7 +182,7 @@ public class Auto {
     //     return Robot.CONT;
     // }
 
-    public int outpostAuto(boolean mod2) {
+    public int outpostAuto(boolean mod2, Pose2d pose, PositionState positionState) {
         if (firstTime) {
             firstTime = false;
             step = 1;
@@ -294,7 +297,7 @@ public class Auto {
         }
 
         if (step > 2) {
-            shooter.autoAdjust(hoodUp);
+            shooter.autoAdjust(hoodUp, pose, positionState);
         }
 
         if (status == Robot.DONE) {
@@ -308,7 +311,7 @@ public class Auto {
     /* CENTER AUTOS */
     //////////////////
 
-    public int centerOutAuto() {
+    public int centerOutAuto(Pose2d pose, PositionState positionState) {
         if (firstTime) {
             firstTime = false;
             step = 1;
@@ -411,7 +414,7 @@ public class Auto {
                 return Robot.DONE;
         }
 
-        shooter.autoAdjust(hoodUp);
+        shooter.autoAdjust(hoodUp, pose, positionState);
 
         if (status == Robot.DONE) {
             step++;
@@ -420,7 +423,7 @@ public class Auto {
         return Robot.CONT;
     }
 
-    public int centerDepAuto() {
+    public int centerDepAuto(Pose2d pose, PositionState positionState) {
         if (firstTime) {
             firstTime = false;
             step = 1;
@@ -523,7 +526,7 @@ public class Auto {
                 return Robot.DONE;
         }
 
-        shooter.autoAdjust(hoodUp);
+        shooter.autoAdjust(hoodUp, pose, positionState);
 
         if (status == Robot.DONE) {
             step++;
@@ -532,7 +535,7 @@ public class Auto {
         return Robot.CONT;
     }
 
-    public int eightBallAuto() {
+    public int eightBallAuto(Pose2d pose, PositionState positionState) {
         if (firstTime) {
             firstTime = false;
             step = 1;
@@ -587,7 +590,7 @@ public class Auto {
         }
 
         if (step > 1) {
-            shooter.autoAdjust(hoodUp);
+            shooter.autoAdjust(hoodUp, pose, positionState);
         }
 
         if (status == Robot.DONE) {
@@ -632,7 +635,7 @@ public class Auto {
     /* DEPOT AUTOS */
     /////////////////
 
-    public int depotAuto(boolean mod2) {
+    public int depotAuto(boolean mod2, Pose2d pose, PositionState positionState) {
         if (firstTime) {
             firstTime = false;
             step = 1;
@@ -747,7 +750,7 @@ public class Auto {
         }
 
         if (step > 2) {
-            shooter.autoAdjust(hoodUp);
+            shooter.autoAdjust(hoodUp, pose, positionState);
         }
 
         if (status == Robot.DONE) {

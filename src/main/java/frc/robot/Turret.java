@@ -168,14 +168,14 @@ public class Turret {
      * @param chassisFieldVel Current x, y, and rotational duty cycle power being applied to the chassis.
      * @return Status of PID.
      */
-    public int pointAtWithVelocity(Pose2d targetPose, double inAirTime, Transform2d chassisFieldVel) {
+    public int pointAtWithVelocity(Pose2d targetPose, double inAirTime, Transform2d chassisFieldVel, Pose2d currentPose) {
         // logging values
         Logger.logStruct("targetPose2d " + turretMotor.getDeviceId(), targetPose.plus(chassisFieldVel.times(-inAirTime)));
         Logger.logStruct("currentTurretVelocity " + turretMotor.getDeviceId(), chassisFieldVel);
         Telemetry.log("currentInAirTime " + turretMotor.getDeviceId(), inAirTime);
 
         // return status of PID function 
-        return pointAt(targetPose.plus(chassisFieldVel.times(-inAirTime)));
+        return pointAt(targetPose.plus(chassisFieldVel.times(-inAirTime)), currentPose);
     }
 
     /**
@@ -183,16 +183,16 @@ public class Turret {
      * @param targetPose The target location to point at.
      * @return Status of PID.
      */
-    public int pointAt(Pose2d targetPose) {
+    public int pointAt(Pose2d targetPose, Pose2d currentPose) {
         // get current turret pose
-        Pose2d currTurretPose = Drive.getPose().plus(turretPosOffset);
+        Pose2d currTurretPose = currentPose.plus(turretPosOffset);
 
         // get distance to target pose
         double dX = targetPose.getX() - currTurretPose.getX();
         double dY = targetPose.getY() - currTurretPose.getY();
 
         // return status of PID function using arctan of the distance to our target
-        return setTargetFieldRotation(Math.toDegrees(Math.atan2(dY, dX)));
+        return setTargetFieldRotation(Math.toDegrees(Math.atan2(dY, dX)), currentPose);
     }
 
     /**
@@ -200,9 +200,9 @@ public class Turret {
      * @param targetRotation The target rotation.
      * @return Status of PID.
      */
-    public int setTargetFieldRotation(double targetRotation) {
+    public int setTargetFieldRotation(double targetRotation, Pose2d currentPose) {
         // get current rotation on field
-        Rotation2d currentRobotAngle = Drive.getPose().getRotation();
+        Rotation2d currentRobotAngle = currentPose.getRotation();
 
         // kalman filter
         filter.predict(VecBuilder.fill(0.0), 0.20); // No control input
@@ -303,9 +303,9 @@ public class Turret {
      * @param ccwPower Counter-clockwise rotate power from drive controller.
      * @return The current X and Y velocity of the turret.
      */
-    public Transform2d getCurrentVelocity(double fwdPower, double leftPower, double ccwPower) {
+    public Transform2d getCurrentVelocity(double fwdPower, double leftPower, double ccwPower, Pose2d currentPose) {
         // get robot heading for field transform
-        Rotation2d heading = Drive.getPose().getRotation();
+        Rotation2d heading = currentPose.getRotation();
 
         // create transform2d representing current robot-relative chassis velocity
         Transform2d vel = new Transform2d(
@@ -349,7 +349,7 @@ public class Turret {
      * @param chassisPower Current x, y, and rotational duty cycle power being applied to the chassis.
      * @return The adjusted distance, in meters.
      */
-    public double getAdjustedHubDistanceMeters(Transform2d chassisPower, double airTime) {
+    public double getAdjustedHubDistanceMeters(Transform2d chassisPower, double airTime, Pose2d currentPose) {
         // grab individual components from transform2d
         double xPower = chassisPower.getX();
         double yPower = chassisPower.getY();
@@ -362,10 +362,10 @@ public class Turret {
             : FieldConstants.hubBlueAlliance.getTranslation();
         
         // get current velocity
-        Translation2d currentVelocity = getCurrentVelocity(xPower, yPower, rotPower).getTranslation();
+        Translation2d currentVelocity = getCurrentVelocity(xPower, yPower, rotPower, currentPose).getTranslation();
 
         // get current pose
-        Pose2d currPose = Drive.getPose().plus(turretPosOffset);
+        Pose2d currPose = currentPose.plus(turretPosOffset);
 
         // return distance to adjusted target
         return currPose.getTranslation().getDistance(targetTranslation2d.minus(currentVelocity.times(airTime)));
