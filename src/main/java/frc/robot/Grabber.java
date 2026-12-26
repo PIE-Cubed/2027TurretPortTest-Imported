@@ -10,6 +10,7 @@ import com.revrobotics.spark.config.AbsoluteEncoderConfig;
 import com.revrobotics.spark.config.SparkBaseConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.system.Timer;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.tunable.Tunable;
@@ -22,6 +23,7 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.configs.AudioConfigs;
 import com.ctre.phoenix6.configs.MotorOutputConfigs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.CANBus;
 
 /** Grabber. */
 public class Grabber {
@@ -48,28 +50,37 @@ public class Grabber {
     private int stutterCount = 0;
 
     // Motor variables
-    private SparkBase pivotMotor;
+    private SparkMax pivotMotor;
     private TalonFX intakeKraken;
-    private SparkBaseConfig pivotMotorConfig;
+    private SparkMaxConfig pivotMotorConfig;
     private AbsoluteEncoder pivotEncoder;
     private AbsoluteEncoderConfig pivotEncoderConfig;
     private TalonFXConfiguration intakeKrakenConfig;
 
+    // TalonFx
+    private CANBus canBus;
+
     public Grabber() {
-        pivotMotor = new SparkMax(PIVOT_MOTOR_ID, MotorType.kBrushless);
+        // get the absolute encoder to use later
         pivotEncoder = pivotMotor.getAbsoluteEncoder();
+
+        // set up configuration of motor
+        pivotMotorConfig = new SparkMaxConfig();
+
         pivotEncoderConfig = new AbsoluteEncoderConfig();
         pivotEncoderConfig.inverted(true);
-        pivotMotorConfig = new SparkMaxConfig();
-        pivotMotorConfig
-            .idleMode(IdleMode.kBrake)
-            .inverted(false)
-            .smartCurrentLimit(50)
-            .disableFollowerMode()
-            .apply(pivotEncoderConfig);
+        pivotMotorConfig.apply(pivotEncoderConfig);
+
+        pivotMotorConfig.idleMode(IdleMode.kBrake);
+        pivotMotorConfig.inverted(false);
+        pivotMotorConfig.smartCurrentLimit(Robot.NEO_CURRENT_LIMIT);
+        pivotMotorConfig.disableFollowerMode();
+
+        pivotMotor = new SparkMax(CANPort.CAN_S0, PIVOT_MOTOR_ID, MotorType.kBrushless);
         pivotMotor.configure(pivotMotorConfig, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
 
-        intakeKraken = new TalonFX(INTAKE_MOTOR_ID);
+        canBus = new CANBus(CANPort.CAN_S0);
+        intakeKraken = new TalonFX(INTAKE_MOTOR_ID, canBus);
         intakeKrakenConfig = new TalonFXConfiguration();
         intakeKrakenConfig.withMotorOutput(
             new MotorOutputConfigs()
@@ -104,7 +115,7 @@ public class Grabber {
      */
     private double getInputCurrent(SparkBase motor) {
         // stator current * |duty cycle| = input current
-        return motor.getOutputCurrent() * Math.abs(motor.getAppliedOutput());
+        return motor.getOutputCurrent().get() * Math.abs(motor.getAppliedOutput().get());
     }
 
     /**
@@ -113,7 +124,7 @@ public class Grabber {
      */
     public int raiseGrabber() {
         // If current position is less than soft stop, apply voltage and return CONT.
-        if (pivotEncoder.getPosition() < MAX_PIVOT_ANGLE) {
+        if (pivotEncoder.getPosition().get() < MAX_PIVOT_ANGLE) {
             pivotMotor.setVoltage(PIVOT_UP_VOLTAGE);
             // System.out.println("Raising grabber");
         } else {
@@ -132,7 +143,7 @@ public class Grabber {
      */
     public int lowerGrabber() {
         // If current position is above soft stop, apply voltage and return CONT.
-        if (pivotEncoder.getPosition() > MIN_PIVOT_ANGLE) {
+        if (pivotEncoder.getPosition().get() > MIN_PIVOT_ANGLE) {
             pivotMotor.setVoltage(PIVOT_DOWN_VOLTAGE);
             // System.out.println("Lowering grabber");
         } else {
@@ -171,7 +182,7 @@ public class Grabber {
                 // raise the grabber for the current jostle time
                 raiseGrabber();
 
-                if (pivotEncoder.getPosition() > 30) {
+                if (pivotEncoder.getPosition().get() > 30) {
                     status = Robot.DONE;
                 } else {
                     status = Robot.CONT;
