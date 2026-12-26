@@ -49,8 +49,8 @@ public class LED {
 
     private final LEDPattern patriotic = LEDPattern.steps(Map.of(0, Color.RED, 0.33, Color.WHITE, 0.67, Color.BLUE));
     private final LEDPattern scrollingPatriotic = patriotic.scrollAtRelativeVelocity(Percent.per(Second).of(20.0)).atBrightness(Percent.of(200));
-
-    private final LEDPattern blinkRSL = solidOrange.synchronizedBlink(RobotController::getRSLState);
+/* rsl state no longer exists */
+    //private final LEDPattern blinkRSL = solidOrange.synchronizedBlink(RobotController::getRSLState);
 
     private final LEDPattern blinkHub = normalTeamHub.blink(Second.of(0.5));
 
@@ -71,9 +71,11 @@ public class LED {
     // Taco belly
     public LED() {
         LED.setLength(LEDBuffer.getLength());
-        LEDPattern.kOff.applyTo(LEDBuffer);
+        LEDPattern.OFF.applyTo(LEDBuffer);
         LED.setData(LEDBuffer);
-        LED.start();
+       /* start no longer exists 
+       LED.start();
+       */
     }
 
     public void periodic() {
