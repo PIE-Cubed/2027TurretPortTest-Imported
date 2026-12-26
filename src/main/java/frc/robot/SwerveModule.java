@@ -21,6 +21,7 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkFlexConfig;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import org.wpilib.math.util.MathUtil;
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
@@ -33,10 +34,10 @@ import org.wpilib.math.util.UnitConversions;
 public class SwerveModule {
 
     private SparkFlex driveMotor;
-    private SparkBaseConfig driveMotorConfig;
+    private SparkFlexConfig driveMotorConfig;
 
     private SparkMax rotateMotor;
-    private SparkBaseConfig rotateMotorConfig;
+    private SparkMaxConfig rotateMotorConfig;
     // Setting constant variables
     private final int DRIVE_MOTOR_CURRENT_LIMIT = 50;
     private final int ROTATE_MOTOR_CURRENT_LIMIT = 25;
@@ -92,38 +93,45 @@ public class SwerveModule {
      */
     public SwerveModule(int driveID, int rotateID, boolean invertDriveMotor) {
         // Drive motor init and config
-        driveMotor = new SparkFlex(driveID, MotorType.kBrushless);
         driveMotorConfig = new SparkFlexConfig();
-        driveMotorConfig
-            .smartCurrentLimit(DRIVE_MOTOR_CURRENT_LIMIT)
-            .idleMode(IdleMode.kBrake)
-            .inverted(invertDriveMotor);
+        driveMotorConfig.smartCurrentLimit(Robot.VORTEX_CURRENT_LIMIT);
+        driveMotorConfig.idleMode(IdleMode.kBrake);
+        driveMotorConfig.inverted(invertDriveMotor);
 
-        // Rotate motor init and config
-        rotateMotor = new SparkMax(rotateID, MotorType.kBrushless);
-        rotateMotorConfig = new SparkMaxConfig();
-        rotateMotorConfig
-            .smartCurrentLimit(ROTATE_MOTOR_CURRENT_LIMIT)
-            .idleMode(IdleMode.kBrake);
+        driveMotor = new SparkFlex(CANPort.CAN_S0, driveID, MotorType.kBrushless);
+        driveMotor.configure(driveMotorConfig, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
 
         // Drive encoder configuration/setup
         driveEncoder = driveMotor.getEncoder();
         driveEncoder.setPosition(0.0);
 
+        /* conversion factors no longer exist */
+        /*
         driveEncoderConfig = new EncoderConfig();
         driveEncoderConfig
             .positionConversionFactor(UnitConversions.feetToMeters(DRIVE_POS_CONVERSION_FACTOR))
             .velocityConversionFactor(UnitConversions.feetToMeters(DRIVE_VEL_CONVERSION_FACTOR)); // DRIVE_VEL_CONVERSION_FACTOR
         driveMotorConfig.apply(driveEncoderConfig); // Apply the encoder configuration to the SparkMax configuration
+        */
+
+        // Rotate motor init and config
+        rotateMotorConfig = new SparkMaxConfig();
+        rotateMotorConfig.smartCurrentLimit(Robot.NEO_550_CURRENT_LIMIT);
+        rotateMotorConfig.idleMode(IdleMode.kBrake);
 
         // Rotate encoder configuration/setup
         absoluteEncoder = rotateMotor.getAbsoluteEncoder();
 
         absoluteEncoderConfig = new AbsoluteEncoderConfig();
-        absoluteEncoderConfig
+        absoluteEncoderConfig.inverted(true);
+/* conversion factor no longer exists
             .positionConversionFactor(ROTATE_ENCODER_CONVERSION)
             .inverted(true);
+*/
         rotateMotorConfig.apply(absoluteEncoderConfig); // Apply the encoder configuration to the SparkMax configuration
+
+        rotateMotor = new SparkMax(CANPort.CAN_S0, rotateID, MotorType.kBrushless);
+        rotateMotor.configure(rotateMotorConfig, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
 
         // Rotate PID controller configuration/setup
         rotatePIDController = new PIDController(ROTATE_P, ROTATE_I, ROTATE_D);
@@ -131,19 +139,6 @@ public class SwerveModule {
         rotatePIDController.setTolerance(ROTATE_PID_TOLERANCE);
         rotatePIDController.setIntegratorRange(-0.1, 0.1);
         rotatePIDController.reset();
-
-        // Apply the configurations(motor and encoder) to the SparkMax
-        rotateMotor.configure(
-            rotateMotorConfig,
-            ResetMode.kNoResetSafeParameters,
-            PersistMode.kPersistParameters
-        );
-
-        driveMotor.configure(
-            driveMotorConfig,
-            ResetMode.kNoResetSafeParameters,
-            PersistMode.kPersistParameters
-        );
 
         swerveModuleConfig = new ModuleConfig(
             WHEEL_DIAMETER_METERS / 2,
@@ -168,7 +163,7 @@ public class SwerveModule {
             swerveModuleVelocity = swerveModuleVelocityIn.optimize(
                 new Rotation2d(
                     MathUtil.angleModulus(
-                        UnitConversions.degreesToRadians(absoluteEncoder.getPosition())
+                        UnitConversions.degreesToRadians(absoluteEncoder.getPosition().get())
                     )
                 )
             );
@@ -177,23 +172,23 @@ public class SwerveModule {
             swerveModuleVelocity = swerveModuleVelocityIn;
         }
 
-        double currentAngleDegrees = absoluteEncoder.getPosition();
+        double currentAngleDegrees = absoluteEncoder.getPosition().get();
         double targetAngleDegrees = swerveModuleVelocity.angle.getDegrees();
         double rotatePower = rotatePIDController.calculate(
             currentAngleDegrees,
             targetAngleDegrees
         );
 
-        driveMotor.set(Math.clamp(swerveModuleVelocity.velocity, -1.0, 1.0));
-        rotateMotor.set(Math.clamp(rotatePower, -1.0, 1.0));
+        driveMotor.setVoltage(Math.clamp(swerveModuleVelocity.velocity, -1.0, 1.0));
+        rotateMotor.setVoltage(Math.clamp(rotatePower, -1.0, 1.0));
     }
 
     public void setDriveMotorPower(double power) {
-        driveMotor.set(Math.clamp(power, -1, 1));
+        driveMotor.setVoltage(Math.clamp(power, -1, 1));
     }
 
     public void setRotateMotorPower(double power) {
-        rotateMotor.set(Math.clamp(power, -1, 1));
+        rotateMotor.setVoltage(Math.clamp(power, -1, 1));
     }
 
     /**
@@ -201,15 +196,15 @@ public class SwerveModule {
      */
     public SwerveModulePosition getModulePosition() {
         return new SwerveModulePosition(
-            driveEncoder.getPosition(),
-            Rotation2d.fromDegrees(absoluteEncoder.getPosition())
+            driveEncoder.getPosition().get(),
+            Rotation2d.fromDegrees(absoluteEncoder.getPosition().get())
         );
     }
 
     public SwerveModuleVelocity getModuleState() {
         return new SwerveModuleVelocity(
-            driveEncoder.getVelocity(),
-            Rotation2d.fromDegrees(absoluteEncoder.getPosition())
+            driveEncoder.getVelocity().get(),
+            Rotation2d.fromDegrees(absoluteEncoder.getPosition().get())
         );
     }
 
@@ -257,6 +252,6 @@ public class SwerveModule {
     }
 
     private double getInputCurrent(SparkBase motor) {
-        return motor.getOutputCurrent() * Math.abs(motor.getAppliedOutput());
+        return motor.getOutputCurrent().get() * Math.abs(motor.getAppliedOutput().get());
     }
 }
