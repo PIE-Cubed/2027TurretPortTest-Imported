@@ -11,7 +11,7 @@ import com.revrobotics.spark.SparkClosedLoopController;
 import com.revrobotics.spark.SparkFlex;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
-import com.revrobotics.spark.SparkBase.ControlType;
+import com.revrobotics.spark.SparkLowLevel.ControlType;
 import com.revrobotics.spark.SparkClosedLoopController.ArbFFUnits;
 import com.revrobotics.spark.config.EncoderConfig;
 import com.revrobotics.spark.config.SparkBaseConfig;
@@ -23,6 +23,7 @@ import org.wpilib.math.interpolation.InterpolatingMatrixTreeMap;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -52,16 +53,16 @@ public class Shooter {
         UnitConversions.inchesToMeters(-4.75), UnitConversions.inchesToMeters(-6.562500), Rotation2d.ZERO);
 
     private SparkFlex leftMotor;
-    private SparkBaseConfig leftMotorConfig;
+    private SparkFlexConfig leftMotorConfig;
 
     private SparkFlex rightMotor;
-    private SparkBaseConfig rightMotorConfig;
+    private SparkFlexConfig rightMotorConfig;
 
     private SparkMax leftHoodMotor;
-    private SparkBaseConfig leftHoodMotorConfig;
+    private SparkMaxConfig leftHoodMotorConfig;
     
     private SparkMax rightHoodMotor;
-    private SparkBaseConfig rightHoodMotorConfig;
+    private SparkMaxConfig rightHoodMotorConfig;
 
     private RelativeEncoder leftMotorEncoder;
     private EncoderConfig leftMotorEncoderConfig;
@@ -191,26 +192,28 @@ public class Shooter {
         );
 
         // initialize flywheel motors
-        leftMotor = new SparkFlex(LEFT_MOTOR_ID, MotorType.kBrushless);
+        leftMotor = new SparkFlex(CANPort.CAN_S0, LEFT_MOTOR_ID, MotorType.kBrushless);
         leftMotorConfig = new SparkFlexConfig();
 
-        rightMotor = new SparkFlex(RIGHT_MOTOR_ID, MotorType.kBrushless);
+        rightMotor = new SparkFlex(CANPort.CAN_S0, RIGHT_MOTOR_ID, MotorType.kBrushless);
         rightMotorConfig = new SparkFlexConfig();
 
         // initialize hood motors
-        leftHoodMotor = new SparkMax(LEFT_HOOD_MOTOR_ID, MotorType.kBrushless);
+        leftHoodMotor = new SparkMax(CANPort.CAN_S0, LEFT_HOOD_MOTOR_ID, MotorType.kBrushless);
         leftHoodMotorConfig = new SparkMaxConfig();
 
-        rightHoodMotor = new SparkMax(RIGHT_HOOD_MOTOR_ID, MotorType.kBrushless);
+        rightHoodMotor = new SparkMax(CANPort.CAN_S0, RIGHT_HOOD_MOTOR_ID, MotorType.kBrushless);
         rightHoodMotorConfig = new SparkMaxConfig();
 
         // configure motors
         leftMotorConfig.idleMode(IdleMode.kCoast);
-        leftMotorConfig.smartCurrentLimit(80);
+        leftMotorConfig.smartCurrentLimit(Robot.VORTEX_CURRENT_LIMIT);
         leftMotorConfig.disableFollowerMode();
         leftMotorConfig.inverted(false);
-        leftMotorConfig.secondaryCurrentLimit(100);
+        leftMotorConfig.secondaryCurrentLimit(Robot.VORTEX_CURRENT_LIMIT + 20);
+        /* could not find uvmMeasurmentPeriod in 2026 or 2027 java docs for rev
         leftMotorConfig.encoder.uvwMeasurementPeriod(10).uvwAverageDepth(2);
+        */
         leftMotorConfig.closedLoop
             .pid(RIGHT_P/12, RIGHT_I/12, RIGHT_D/12)
             .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
@@ -223,7 +226,8 @@ public class Shooter {
         rightMotorConfig.disableFollowerMode();
         rightMotorConfig.inverted(false);
         rightMotorConfig.secondaryCurrentLimit(100);
-        rightMotorConfig.encoder.uvwMeasurementPeriod(10).uvwAverageDepth(2);
+        /* I can't find this in 2026 or 2027 java api */
+        //rightMotorConfig.encoder.uvwMeasurementPeriod(10).uvwAverageDepth(2);
         rightMotorConfig.closedLoop
             .pid(RIGHT_P/12, RIGHT_I/12, RIGHT_D/12)
             .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
@@ -242,29 +246,31 @@ public class Shooter {
         rightHoodMotorConfig.disableFollowerMode();
 
         // initialize and configure flywheel encoders
+        /* It appears that conversion factors have been removed and we will
+              have to apply the conversion factor ourselves */
         leftMotorEncoder = leftMotor.getEncoder();
         leftMotorEncoderConfig = new EncoderConfig();
-        leftMotorEncoderConfig.positionConversionFactor(1.0);
-        leftMotorEncoderConfig.velocityConversionFactor(1.0);
+       // leftMotorEncoderConfig.positionConversionFactor(1.0);
+       // leftMotorEncoderConfig.velocityConversionFactor(1.0);
         leftMotorConfig.apply(leftMotorEncoderConfig);
 
         rightMotorEncoder = rightMotor.getEncoder();
         rightMotorEncoderConfig = new EncoderConfig();
-        rightMotorEncoderConfig.positionConversionFactor(1.0);
-        rightMotorEncoderConfig.velocityConversionFactor(1.0);
+       // rightMotorEncoderConfig.positionConversionFactor(1.0);
+       // rightMotorEncoderConfig.velocityConversionFactor(1.0);
         rightMotorConfig.apply(rightMotorEncoderConfig);
 
         // initialize and configure hood encoders
         leftHoodEncoder = leftHoodMotor.getEncoder();
         leftHoodEncoderConfig = new EncoderConfig();
-        leftHoodEncoderConfig.positionConversionFactor(HOOD_ENCODER_CONVERSION);
+       // leftHoodEncoderConfig.positionConversionFactor(HOOD_ENCODER_CONVERSION);
         leftHoodMotorConfig.apply(leftHoodEncoderConfig);
         initLeftHood();
         // initLeftHood();
 
         rightHoodEncoder = rightHoodMotor.getEncoder();
         rightHoodEncoderConfig = new EncoderConfig();
-        rightHoodEncoderConfig.positionConversionFactor(HOOD_ENCODER_CONVERSION);
+      //  rightHoodEncoderConfig.positionConversionFactor(HOOD_ENCODER_CONVERSION);
         rightHoodMotorConfig.apply(rightHoodEncoderConfig);
         initRightHood();
         // initRightHood();
@@ -344,7 +350,7 @@ public class Shooter {
      * helper function for current logging, extrapolates input current from duty cycle and stator current
      */
     private double getInputCurrent(SparkBase motor) {
-        return motor.getOutputCurrent() * Math.abs(motor.getAppliedOutput());
+        return motor.getOutputCurrent().get() * Math.abs(motor.getAppliedOutput().get());
     }
 
     /**
@@ -608,8 +614,8 @@ public class Shooter {
      */
     public void setTargetRPMs(double targetRightRPM, double targetLeftRPM) {
         // get current RPM
-        double currentRightRPM = rightMotorEncoder.getVelocity();
-        double currentLeftRPM = leftMotorEncoder.getVelocity();
+        double currentRightRPM = rightMotorEncoder.getVelocity().get();
+        double currentLeftRPM = leftMotorEncoder.getVelocity().get();
 
         // log current RPM
         Telemetry.log("Left RPM", currentLeftRPM);
@@ -630,8 +636,8 @@ public class Shooter {
 
     public void setTargetRPMsInbuilt(double targetLeftRPM, double targetRightRPM) {
         // get current RPM
-        double currentRightRPM = rightMotorEncoder.getVelocity();
-        double currentLeftRPM = leftMotorEncoder.getVelocity();
+        double currentRightRPM = rightMotorEncoder.getVelocity().get();
+        double currentLeftRPM = leftMotorEncoder.getVelocity().get();
 
         // log current RPM
         Telemetry.log("Left RPM", currentLeftRPM);
@@ -659,6 +665,16 @@ public class Shooter {
         );
     }
 
+    private double getHoodPosition(RelativeEncoder encoder)  {
+        if (encoder.getPosition().isValid() == false)  {
+            System.out.println("Error getting hood position " + encoder.getPosition().getError());
+            return 0.0;
+        }
+        else  {
+            return encoder.getPosition().get();
+        }
+    }
+
     /**
      * Moves the hood according to a target angle. targetAngleDeg should be between HOOD_MIN_ANGLE_DEG and HOOD_MAX_ANGLE_DEG.
      * @param targetLeftAngleDeg The target angle, in degrees. Clamped to HOOD_MIN_ANGLE_DEG and HOOD_MAX_ANGLE_DEG.
@@ -673,8 +689,8 @@ public class Shooter {
         Telemetry.log("Target Right Hood", targetRightAngleDeg);
 
         // get current hood angle
-        double currLeftPositionDeg = leftHoodEncoder.getPosition();
-        double currRightPositionDeg = rightHoodEncoder.getPosition();
+        double currLeftPositionDeg  = leftHoodEncoder.getPosition().get()  * HOOD_ENCODER_CONVERSION;
+        double currRightPositionDeg = rightHoodEncoder.getPosition().get() * HOOD_ENCODER_CONVERSION;
 
         // calculate voltage from PID
         double leftVoltage = leftHoodPIDController.calculate(currLeftPositionDeg, targetLeftAngleDeg);
@@ -827,7 +843,7 @@ public class Shooter {
         if (leftHoodZeroed == false) {
             leftHoodMotor.setVoltage(HOOD_ZEROING_VOLTAGE);
 
-            if (leftHoodMotor.getOutputCurrent() > HOOD_ZEROING_MAX_CURRENT) {
+            if (leftHoodMotor.getOutputCurrent().get() > HOOD_ZEROING_MAX_CURRENT) {
                 leftHoodMotor.stopMotor();
                 initLeftHood();
                 initLeftHood();
@@ -838,7 +854,7 @@ public class Shooter {
         if (rightHoodZeroed == false) {
             rightHoodMotor.setVoltage(HOOD_ZEROING_VOLTAGE);
 
-            if (rightHoodMotor.getOutputCurrent() > HOOD_ZEROING_MAX_CURRENT) {
+            if (rightHoodMotor.getOutputCurrent().get() > HOOD_ZEROING_MAX_CURRENT) {
                 rightHoodMotor.stopMotor();
                 initRightHood();
                 initRightHood();
