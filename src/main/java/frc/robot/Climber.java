@@ -13,6 +13,7 @@ import com.revrobotics.spark.config.SparkMaxConfig;
 
 // import org.wpilib.telemetry.Telemetry;
 import org.wpilib.tunable.Tunable;
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.tunable.Selectable;
 
 public class Climber {
@@ -29,11 +30,11 @@ public class Climber {
     private final double AUTO_CLIMB_LOW = 10;
 
     private RelativeEncoder climbEncoder;
-    private EncoderConfig   climbEncoderConfig;
+  //  private EncoderConfig   climbEncoderConfig;
 
 
     public Climber() {
-        climbMotor = new SparkMax(CLIMB_MOTOR_ID, MotorType.kBrushless);
+        climbMotor = new SparkMax(CANPort.CAN_S0, CLIMB_MOTOR_ID, MotorType.kBrushless);
         climbMotorConfig = new SparkMaxConfig();
 
         climbMotorConfig.idleMode(IdleMode.kBrake);
@@ -42,12 +43,11 @@ public class Climber {
 
         climbEncoder = climbMotor.getEncoder();
         climbEncoder.setPosition(0.0);
-        climbEncoderConfig = new EncoderConfig();
-        climbEncoderConfig.positionConversionFactor(1.0);
-        climbEncoderConfig.velocityConversionFactor(1.0);
-        climbMotorConfig.apply(climbEncoderConfig); // Apply the encoder configuration to the SparkMax configuration
+      //  climbEncoderConfig = new EncoderConfig();
+      //  climbEncoderConfig.positionConversionFactor(1.0);
+      //  climbEncoderConfig.velocityConversionFactor(1.0);
+     //   climbMotorConfig.apply(climbEncoderConfig); // Apply the encoder configuration to the SparkMax configuration
 
-    
         climbMotor.configure(climbMotorConfig, ResetMode.kNoResetSafeParameters, PersistMode.kPersistParameters);
         
         // Telemetry.log("Climb QuadratureEncoder", 0.0);
@@ -56,7 +56,7 @@ public class Climber {
     // Starting at 0, 54 is a full extension
     public int moveClimberUp() {
         // Telemetry.log("Climb QuadratureEncoder", climbEncoder.getPosition());
-        if (climbEncoder.getPosition() < 54) {
+        if (climbEncoder.getPosition().get() < 54) {
             climbMotor.setVoltage(CLIMB_UP_VOLTAGE);
             return Robot.CONT;
         } else {
@@ -67,7 +67,7 @@ public class Climber {
 
     public int moveClimberDown() {
         // Telemetry.log("Climb QuadratureEncoder", climbEncoder.getPosition());
-        if (climbEncoder.getPosition() > 0) {
+        if (climbEncoder.getPosition().get() > 0) {
             climbMotor.setVoltage(CLIMB_DOWN_VOLTAGE);
             return Robot.CONT;
         } else {
@@ -78,7 +78,7 @@ public class Climber {
 
     public int autoClimberDown() {
         // Telemetry.log("Climb QuadratureEncoder", climbEncoder.getPosition());
-        if (climbEncoder.getPosition() > AUTO_CLIMB_LOW) {
+        if (climbEncoder.getPosition().get() > AUTO_CLIMB_LOW) {
             climbMotor.setVoltage(CLIMB_DOWN_VOLTAGE);
             return Robot.CONT;
         } else {
@@ -113,9 +113,9 @@ public class Climber {
 
     public void testMotor(double upPower, double downPower) {
         if (upPower != 0) {
-            climbMotor.set(upPower);
+            climbMotor.setVoltage(upPower);
         } else if (downPower != 0) {
-            climbMotor.set(downPower);
+            climbMotor.setVoltage(downPower);
         } else {
             climbMotor.stopMotor();
         }
