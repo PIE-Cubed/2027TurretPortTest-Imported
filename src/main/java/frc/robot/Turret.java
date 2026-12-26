@@ -19,6 +19,7 @@ import org.wpilib.math.linalg.MatBuilder;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.util.Nat;
 import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.estimator.KalmanFilter;
 import org.wpilib.math.geometry.Pose2d;
@@ -85,17 +86,20 @@ public class Turret {
                   Transform2d turretPosOffset, double TURRET_P, double TURRET_I, double TURRET_D, double TURRET_TOLERANCE) {
         this.turretPosOffset = turretPosOffset;
 
-        turretMotor = new SparkMax(turretMotorID, MotorType.kBrushless);
+        turretMotor = new SparkMax(CANPort.CAN_S0, turretMotorID, MotorType.kBrushless);
         turretMotorConfig = new SparkMaxConfig()
             .idleMode(IdleMode.kCoast)
             .inverted(true)
             .smartCurrentLimit(25);
         
         turretEncoder = turretMotor.getEncoder();
+        /* conversion factors no longer exist.  create a routine to apply the conversion */
+        /*
         turretEncoderConfig = new EncoderConfig()
             .positionConversionFactor(2.8921) // rotations -> degrees
             .velocityConversionFactor(2.8921 / 60); // rotations per minute -> degrees per second
         turretMotorConfig.apply(turretEncoderConfig);
+        */
 
         // turretCRTEncoder1 = turretMotor.getAbsoluteEncoder();
         // turretCRTEncoder1Config = new AbsoluteEncoderConfig().inverted(true);
@@ -138,7 +142,7 @@ public class Turret {
      * @return The input current of the motor.
      */
     private double getInputCurrent(SparkBase motor) {
-        return motor.getOutputCurrent() * Math.abs(motor.getAppliedOutput());
+        return motor.getOutputCurrent().get() * Math.abs(motor.getAppliedOutput().get());
     }
 
     /**
@@ -154,7 +158,7 @@ public class Turret {
      * @param nudgeAmount The amount to nudge the encoder by.
      */
     public void nudgeEncoder(double nudgeAmount) {
-        turretEncoder.setPosition(turretEncoder.getPosition() + nudgeAmount);
+        turretEncoder.setPosition((turretEncoder.getPosition().get() * 2.8921)+ nudgeAmount);
     }
 
     /**
@@ -228,11 +232,11 @@ public class Turret {
         targetRotation = Math.toDegrees(MathUtil.angleModulus(Math.toRadians(targetRotation)));
 
         // logging
-        Telemetry.log(turretMotor.getDeviceId() + "EncoderPosition", turretEncoder.getPosition());
+        Telemetry.log(turretMotor.getDeviceId() + "EncoderPosition", turretEncoder.getPosition().get() * 2.8921);
         Telemetry.log(turretMotor.getDeviceId() + "TargetPosition", targetRotation);
 
         // calculate PID voltage
-        double voltage = turretPID.calculate(turretEncoder.getPosition(), targetRotation);
+        double voltage = turretPID.calculate(turretEncoder.getPosition().get() * 2.8921, targetRotation);
 
         // apply voltage w/ soft stop for failsafe
         turretMotor.setVoltage(softStop(voltage));
@@ -285,11 +289,11 @@ public class Turret {
     }
 
     public void logMotorVelocity() {
-        Telemetry.log("turretVelocity"+turretMotor.getDeviceId(), turretEncoder.getVelocity());
+        Telemetry.log("turretVelocity"+turretMotor.getDeviceId(), turretEncoder.getVelocity().get() * (2.8921 / 60));
     }
 
     public void logMotorPosition() {
-        Telemetry.log("turretPosition"+turretMotor.getDeviceId(), turretEncoder.getPosition());
+        Telemetry.log("turretPosition"+turretMotor.getDeviceId(), turretEncoder.getPosition().get() * 2.8921);
     }
 
     /**
@@ -329,7 +333,7 @@ public class Turret {
     }
 
     private double softStop(double input) {
-        if (turretEncoder.getPosition() > 181 && input > 0 || turretEncoder.getPosition() < -181 && input < 0) {
+        if (turretEncoder.getPosition().get() * 2.8921 > 181 && input > 0 || (turretEncoder.getPosition().get() * 2.8921) < -181 && input < 0) {
             return 0;
         }
 
