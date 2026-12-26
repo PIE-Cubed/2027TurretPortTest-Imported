@@ -102,7 +102,7 @@ public class LED {
     }
 
     public void applyRSLSync() {
-        blinkRSL.applyTo(LEDBuffer);
+     //   blinkRSL.applyTo(LEDBuffer); due to RSL not existing
     }
      
     public void applyHubSync() {
