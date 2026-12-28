@@ -285,7 +285,7 @@ public class Drive {
          */
         chassisVelocity = new ChassisVelocities(forwardPowerFwdPos, strafePowerLeftPos, rotatePowerCcwPos);
         if (fieldDrive == true)  {
-            chassisVelocity = chassisVelocity.toFieldRelative(new Rotation2d(getGyroYawRadians()));
+            chassisVelocity = chassisVelocity.toRobotRelative(new Rotation2d(getGyroYawRadians()));
         }
         SwerveModuleVelocity[] swerveModuleVelocities = swerveDriveKinematics.toSwerveModuleVelocities(chassisVelocity);
 
